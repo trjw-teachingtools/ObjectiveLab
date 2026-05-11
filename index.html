@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ObjectiveLab | 國小教師專用 AI 教學設計實驗室</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap');
+        
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background-color: #f6f5f3; /* 高級羊皮紙/米色背景 */
+            color: #2c3e50;
+        }
+
+        /* 標題與特殊數字使用襯線字體增添學術感 */
+        .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+
+        /* 隱藏原生 Radio/Checkbox，客製化學術卡片與標籤樣式 */
+        .method-card input[type="radio"]:checked + div {
+            border-color: #334155; 
+            background-color: #ffffff;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+            position: relative;
+        }
+        .method-card input[type="radio"]:checked + div::after {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            height: 3px;
+            background-color: #334155;
+            border-top-left-radius: 0.5rem;
+            border-top-right-radius: 0.5rem;
+        }
+
+        /* 側邊欄切換樣式 */
+        .tab-active { border-bottom: 2px solid #334155; color: #334155; font-weight: 700; background-color: #ffffff;}
+        .tab-inactive { color: #94a3b8; border-bottom: 2px solid transparent; }
+        .tab-inactive:hover { color: #475569; background-color: #f8fafc; }
+
+        /* 自定義優雅捲軸 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 動畫過渡 */
+        .toast-enter { transform: translateY(100%); opacity: 0; }
+        .toast-enter-active { transform: translateY(0); opacity: 1; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .toast-leave { transform: translateY(0); opacity: 1; }
+        .toast-leave-active { transform: translateY(100%); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        .modal-enter { opacity: 0; transform: scale(0.98) translateY(10px); }
+        .modal-enter-active { opacity: 1; transform: scale(1) translateY(0); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        /* 輸入框高品質過渡 (極簡風格) */
+        input[type="text"], textarea, input[type="number"], select { 
+            transition: all 0.2s ease;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+        input[type="text"]:focus, textarea:focus, input[type="number"]:focus, select:focus {
+            border-color: #475569;
+            box-shadow: 0 0 0 3px rgba(71, 85, 105, 0.08);
+            outline: none;
+        }
+
+        /* 預覽佔位符標籤樣式 (打字機/變數風格) */
+        .ph-tag {
+            display: inline-block;
+            padding: 2px 6px;
+            margin: 0 3px;
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            color: #64748b;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        /* 動詞按鈕樣式 */
+        .verb-btn {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            transition: all 0.2s;
+        }
+        .verb-btn:hover {
+            border-color: #334155;
+            color: #334155;
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden antialiased selection:bg-slate-200 selection:text-slate-900">
+
+    <!-- 側邊欄：行為動詞參考表 (改為絕對定位的懸浮面板，預設隱藏) -->
+    <aside class="fixed inset-y-0 left-0 z-50 w-80 bg-white border-r border-slate-200 flex flex-col h-full transition-transform duration-300 shadow-[4px_0_24px_rgba(0,0,0,0.1)] transform -translate-x-full" id="sidebar">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-white">
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-3 tracking-tight">
+                <div class="bg-slate-100 text-slate-700 p-1.5 rounded-md border border-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                </div>
+                行為動詞參考表
+            </h2>
+            <button id="closeSidebar" class="text-slate-400 hover:text-slate-600 p-1 rounded-md hover:bg-slate-100 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        
+        <!-- 分段式領域標籤 -->
+        <div class="flex bg-slate-50 border-b border-slate-200" id="domainTabs">
+            <button class="flex-1 py-3 text-[13px] text-center tab-active transition-all duration-200" data-domain="cognitive">認知</button>
+            <button class="flex-1 py-3 text-[13px] text-center tab-inactive transition-all duration-200" data-domain="affective">情意</button>
+            <button class="flex-1 py-3 text-[13px] text-center tab-inactive transition-all duration-200" data-domain="psychomotor">技能</button>
+        </div>
+
+        <!-- 動詞列表區 -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-8 bg-[#faf9f8]" id="verbContainer">
+            <!-- JavaScript 會動態填充這裡 -->
+        </div>
+    </aside>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        <!-- 頂部導航 -->
+        <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 py-3 px-4 md:py-4 md:px-8 flex items-center justify-between gap-3 md:gap-5 shadow-sm z-20 sticky top-0">
+            <div class="flex items-center gap-3 md:gap-4 min-w-0">
+                <button id="toggleSidebar" class="shrink-0 p-1.5 md:p-2 bg-white border border-slate-200 shadow-sm rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all focus:outline-none focus:ring-2 focus:ring-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M9 3v18"/></svg>
+                </button>
+                <div class="flex flex-col min-w-0">
+                    <h1 class="text-[16px] md:text-xl font-bold text-slate-800 tracking-tight flex items-baseline gap-1.5 md:gap-2 font-serif-tc truncate">
+                        ObjectiveLab
+                        <span class="text-[12px] md:text-[14px] font-medium text-slate-500 font-sans tracking-widest truncate shrink-0">國小教師專用 AI 教學設計實驗室</span>
+                    </h1>
+                    <p class="text-[11px] md:text-[13px] text-slate-500 mt-0.5 md:mt-1 font-medium tracking-wide truncate">
+                        <span class="font-bold text-slate-600">模組化生成 100+ 種高品質 AI 教案指令</span>
+                        <span class="hidden sm:inline mx-1.5 text-slate-300">|</span>
+                        <span class="hidden sm:inline">教學模式 × 合作學習 × 教學元素自由組合</span>
+                    </p>
+                </div>
+            </div>
+            <div class="shrink-0">
+                <button id="openHelpBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 md:px-3.5 md:py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-lg transition-all text-[12px] md:text-[13px] font-bold border border-slate-200 shadow-sm hover:shadow active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+                    <span class="hidden sm:inline">使用說明</span>
+                    <span class="sm:hidden">說明</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 內容滾動區 -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 relative">
+            <div class="max-w-4xl mx-auto space-y-12 pb-24">
+                
+                <!-- 步驟一：選擇模板與填寫 -->
+                <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative">
+                    <!-- 左側裝飾線 -->
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-slate-800"></div>
+                    
+                    <div class="border-b border-slate-100 bg-white p-7 lg:px-10">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                            <div class="flex items-center gap-4">
+                                <span class="font-serif-tc text-3xl italic text-slate-300 font-bold">01</span>
+                                <h3 class="font-bold text-slate-800 text-lg tracking-wide">選擇撰寫模式與填寫要素</h3>
+                            </div>
+                            <button id="openGuideBtn" class="flex items-center gap-2 px-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md transition-all text-[13px] font-bold border border-slate-200 active:scale-95 w-fit">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                填寫指引與範例
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                            <label class="cursor-pointer method-card">
+                                <input type="radio" name="method" value="mager" class="peer sr-only">
+                                <div class="h-full px-4 py-4 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all flex flex-col justify-center">
+                                    <div class="font-bold text-slate-700 text-[14px]">Mager 三要素</div>
+                                    <div class="text-[11px] text-slate-500 mt-1 font-medium">行為、條件、標準</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer method-card">
+                                <input type="radio" name="method" value="abcd" class="peer sr-only">
+                                <div class="h-full px-4 py-4 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all flex flex-col justify-center">
+                                    <div class="font-bold text-slate-700 text-[14px]">ABCD 四要素</div>
+                                    <div class="text-[11px] text-slate-500 mt-1 font-medium">對象、行為、條件、程度</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer method-card">
+                                <input type="radio" name="method" value="gagne" class="peer sr-only">
+                                <div class="h-full px-4 py-4 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all flex flex-col justify-center">
+                                    <div class="font-bold text-slate-700 text-[14px]">Gagné 五要素</div>
+                                    <div class="text-[11px] text-slate-500 mt-1 font-medium">情境、能力、對象...</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer method-card relative">
+                                <input type="radio" name="method" value="modern" class="peer sr-only" checked>
+                                <div class="h-full px-4 py-4 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all flex flex-col justify-center relative">
+                                    <div class="absolute -top-2.5 -right-2 bg-slate-800 text-white text-[10px] px-2.5 py-0.5 rounded shadow-sm z-10 font-medium tracking-wide">推薦使用</div>
+                                    <div class="font-bold text-slate-700 text-[14px]">現代精準五要素</div>
+                                    <div class="text-[11px] text-slate-500 mt-1 font-medium">對象、動詞、情境...</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer method-card">
+                                <input type="radio" name="method" value="manual" class="peer sr-only">
+                                <div class="h-full px-4 py-4 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all flex flex-col justify-center">
+                                    <div class="font-bold text-slate-700 text-[14px] flex items-center gap-1.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        手動撰寫
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 mt-1 font-medium">純文字自由輸入</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 動態表單區 -->
+                    <div class="p-7 lg:p-10 bg-[#faf9f8]">
+                        <!-- Mager 表單 -->
+                        <form id="form-mager" class="hidden space-y-8 target-form">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-800 mb-2 flex items-center justify-between tracking-wide">
+                                        可觀察行為
+                                        <span class="text-[10px] font-medium text-slate-500 bg-slate-200/50 px-1.5 py-0.5 rounded border border-slate-200">點擊左側帶入</span>
+                                    </label>
+                                    <input type="text" id="mager-behavior" placeholder="例如：指出" class="verb-input w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">重要條件 (Condition)</label>
+                                    <input type="text" id="mager-condition" placeholder="例如：提供臺灣地圖時" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">標準 (Criterion)</label>
+                                    <input type="text" id="mager-criterion" placeholder="例如：五個主要城市的位置" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center gap-5">
+                                <span class="font-bold text-slate-800 shrink-0 bg-slate-100 px-3 py-1 rounded text-xs tracking-widest uppercase border border-slate-200">即時預覽</span>
+                                <span class="text-slate-800 text-lg font-medium leading-relaxed" id="preview-mager">在<span class="ph-tag">條件</span>下，學生能<span class="ph-tag">行為</span><span class="ph-tag">標準</span>。</span>
+                            </div>
+                        </form>
+
+                        <!-- ABCD 表單 -->
+                        <form id="form-abcd" class="hidden space-y-8 target-form">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">對象 (Audience)</label>
+                                    <input type="text" id="abcd-audience" placeholder="例如：三年級學生" value="學生" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-800 mb-2 flex items-center justify-between tracking-wide">
+                                        行為 (Behavior)
+                                        <span class="text-[10px] font-medium text-slate-500 bg-slate-200/50 px-1.5 py-0.5 rounded border border-slate-200">點擊帶入</span>
+                                    </label>
+                                    <input type="text" id="abcd-behavior" placeholder="例如：說明" class="verb-input w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">條件 (Condition)</label>
+                                    <input type="text" id="abcd-condition" placeholder="例如：在閱讀課文後" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">程度 (Degree)</label>
+                                    <input type="text" id="abcd-degree" placeholder="例如：至少提出三個重點" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center gap-5">
+                                <span class="font-bold text-slate-800 shrink-0 bg-slate-100 px-3 py-1 rounded text-xs tracking-widest uppercase border border-slate-200">即時預覽</span>
+                                <span class="text-slate-800 text-lg font-medium leading-relaxed" id="preview-abcd"><span class="ph-tag">條件</span>，<span class="ph-tag">對象</span>能<span class="ph-tag">行為</span><span class="ph-tag">程度</span>。</span>
+                            </div>
+                        </form>
+
+                        <!-- Gagné 表單 -->
+                        <form id="form-gagne" class="hidden space-y-8 target-form">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">情境 (Situation)</label>
+                                    <input type="text" id="gagne-situation" placeholder="如：小組討論時" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">習得能力類型</label>
+                                    <input type="text" id="gagne-capability" placeholder="如：認知策略" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">對象 (Audience)</label>
+                                    <input type="text" id="gagne-audience" placeholder="如：學生" value="學生" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-800 mb-2 tracking-wide">動作動詞</label>
+                                    <input type="text" id="gagne-action" placeholder="如：歸納" class="verb-input w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">工具條件 (Tools)</label>
+                                    <input type="text" id="gagne-tools" placeholder="如：使用心智圖" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center gap-5">
+                                <span class="font-bold text-slate-800 shrink-0 bg-slate-100 px-3 py-1 rounded text-xs tracking-widest uppercase border border-slate-200">即時預覽</span>
+                                <span class="text-slate-800 text-lg font-medium leading-relaxed" id="preview-gagne">在<span class="ph-tag">情境</span>下，<span class="ph-tag">對象</span>能以<span class="ph-tag">能力</span>，透過<span class="ph-tag">工具</span><span class="ph-tag">動詞</span>。</span>
+                            </div>
+                        </form>
+
+                        <!-- 現代精準 表單 -->
+                        <form id="form-modern" class="hidden space-y-8 target-form">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">對象 (Audience)</label>
+                                    <input type="text" id="modern-audience" placeholder="例如：學生" value="學生" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-800 mb-2 tracking-wide">動詞 (Verb)</label>
+                                    <input type="text" id="modern-verb" placeholder="例如：歸類出" class="verb-input w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">情境 (Context)</label>
+                                    <input type="text" id="modern-context" placeholder="例如：資源回收區中" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">標準 (Criterion)</label>
+                                    <input type="text" id="modern-criterion" placeholder="例如：四種常見" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">結果 (Result)</label>
+                                    <input type="text" id="modern-result" placeholder="例如：可回收物" class="w-full rounded-md px-4 py-3 text-slate-800 text-[15px] placeholder-slate-400">
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center gap-5">
+                                <span class="font-bold text-slate-800 shrink-0 bg-slate-100 px-3 py-1 rounded text-xs tracking-widest uppercase border border-slate-200">即時預覽</span>
+                                <span class="text-slate-800 text-lg font-medium leading-relaxed" id="preview-modern"><span class="ph-tag">對象</span>能<span class="ph-tag">動詞</span><span class="ph-tag">情境</span><span class="ph-tag">標準</span>的<span class="ph-tag">結果</span>。</span>
+                            </div>
+                        </form>
+
+                        <!-- 手動撰寫 表單 -->
+                        <form id="form-manual" class="hidden space-y-8 target-form">
+                            <div>
+                                <label class="block text-[13px] font-bold text-slate-700 mb-3 tracking-wide">手動輸入學習目標 <span class="font-normal text-slate-500">(點擊左側動詞可快速帶入)</span></label>
+                                <textarea id="manual-text" rows="4" placeholder="請直接輸入學習目標，例如：在觀看教學影片後，學生能自行拼湊出完整的電路圖。" class="verb-input w-full rounded-md px-5 py-4 text-slate-800 resize-y text-[15px] leading-relaxed placeholder-slate-400"></textarea>
+                            </div>
+                        </form>
+                        
+                        <div class="mt-8 pt-4 border-t border-slate-200/60 flex justify-end">
+                            <button id="triggerModalBtn" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-8 rounded-lg shadow-sm transition-all flex items-center gap-3 transform active:scale-95 text-[15px] tracking-wide">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                檢視並加入清單
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="space-y-12">
+                    <!-- 步驟二：學習目標清單總覽 -->
+                    <section class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden relative">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-slate-400"></div>
+                        <div class="p-6 md:px-10 border-b border-slate-100 bg-white flex justify-between items-center">
+                            <div class="flex items-center gap-4">
+                                <span class="font-serif-tc text-3xl italic text-slate-300 font-bold">02</span>
+                                <h3 class="font-bold text-slate-800 text-lg tracking-wide">學習目標清單總覽</h3>
+                            </div>
+                            <button id="copyObjectivesBtn" class="text-[13px] text-slate-600 hover:text-slate-900 flex items-center gap-2 font-bold bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all px-4 py-2 rounded-md active:scale-95 tracking-wide">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                複製全部目標
+                            </button>
+                        </div>
+                        <div class="p-6 md:p-10 flex-1 bg-[#faf9f8]">
+                            <div id="emptyState" class="text-sm text-slate-400 flex flex-col items-center justify-center py-16">
+                                <div class="bg-white p-5 rounded-full mb-5 border border-slate-200 shadow-sm">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-slate-300"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                </div>
+                                <span class="font-medium text-[15px] tracking-wide text-slate-500">尚無學習目標，請在上方填寫後加入。</span>
+                            </div>
+                            <ul id="objectivesList" class="space-y-4">
+                                <!-- 清單由 JS 生成 -->
+                            </ul>
+                        </div>
+                    </section>
+
+                    <!-- 步驟三：產生 AI 教案提示詞 -->
+                    <section class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden relative">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-slate-800"></div>
+                        <div class="p-6 md:px-10 border-b border-slate-100 bg-white">
+                            <div class="flex items-center gap-4 mb-8">
+                                <span class="font-serif-tc text-3xl italic text-slate-300 font-bold">03</span>
+                                <h3 class="font-bold text-slate-800 text-lg tracking-wide">生成高階 AI 教案指令</h3>
+                            </div>
+                            
+                            <div class="bg-[#faf9f8] p-7 rounded-lg border border-slate-200 space-y-6">
+                                <!-- 第一行：領域/科目、對象(年級) 與 節數 -->
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                                    <div class="md:col-span-5">
+                                        <label for="subjectInput" class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">領域 / 科目</label>
+                                        <input type="text" id="subjectInput" placeholder="例如：自然科學、社會" class="w-full rounded-md px-4 py-2.5 h-[42px] text-[14px]">
+                                    </div>
+                                    <div class="md:col-span-4">
+                                        <label for="gradeInput" class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">對象 (年級)</label>
+                                        <div class="flex items-center gap-3 h-[42px]">
+                                            <span class="text-[14px] font-bold text-slate-600 shrink-0">國小</span>
+                                            <input type="number" id="gradeInput" min="1" max="6" placeholder="年級" class="w-full rounded-md px-3 py-2.5 h-full text-center font-bold text-slate-800 text-[14px]">
+                                        </div>
+                                    </div>
+                                    <div class="md:col-span-3">
+                                        <label for="periodInput" class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">教學節數</label>
+                                        <div class="flex items-center gap-2 h-[42px]">
+                                            <input type="number" id="periodInput" min="1" max="20" value="1" class="w-full rounded-md px-3 py-2.5 h-full text-center font-bold text-slate-800 text-[14px]">
+                                            <span class="text-[14px] font-bold text-slate-600 shrink-0">節</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 第二行：學生先備知識 -->
+                                <div>
+                                    <label for="priorKnowledgeInput" class="block text-[13px] font-bold text-slate-700 mb-2 tracking-wide">學生先備知識 <span class="font-normal text-slate-400 text-[12px]">(若無可空白，會請 AI 自行假設)</span></label>
+                                    <input type="text" id="priorKnowledgeInput" placeholder="例如：學生已經學會十以內的加減法，或具備基本的觀察能力..." class="w-full rounded-md px-4 py-3 text-[14px]">
+                                </div>
+
+                                <!-- 第三行：選擇教學模式 -->
+                                <div>
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-3 tracking-wide">選擇教學模式</label>
+                                    <div class="flex flex-wrap gap-3" id="promptModelContainer">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="promptModel" value="competency" class="peer sr-only" checked>
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95">
+                                                素養導向
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="promptModel" value="5e" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95">
+                                                5E探究
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="promptModel" value="poe" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95">
+                                                POE探究
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="promptModel" value="pbl" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95">
+                                                PBL
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="promptModel" value="ubd" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95">
+                                                UbD評量
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="promptModel" value="ubd-exp" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95">
+                                                UbD活動
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- 第四行：合作學習模式融入選擇 -->
+                                <div class="mt-6 border-t border-slate-200/80 pt-6">
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-3 tracking-wide">合作學習模式融入</label>
+                                    <div class="flex flex-wrap gap-3">
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" name="coopModel" value="learning-together" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                共同學習法
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" name="coopModel" value="jigsaw-2" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                拼圖法第二代
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" name="coopModel" value="stad" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                STAD 區分法
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" name="coopModel" value="twps" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                思－想－討－享
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" name="coopModel" value="tps" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                TPS 思考-配對-分享
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" name="coopModel" value="ball-toss" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                拋繡球法
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- 第五行：教學元素融入選擇 -->
+                                <div class="mt-6 border-t border-slate-200/80 pt-6">
+                                    <label class="block text-[13px] font-bold text-slate-700 mb-3 tracking-wide">教學元素融入選擇</label>
+                                    <div class="flex flex-wrap gap-3" id="teachingElementsContainer">
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" value="bilingual" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                雙語教學
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" value="digital" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                數位科技融入
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" value="cross-domain" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                跨領域統整
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" value="sel" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                SEL 社會情緒學習
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" value="differentiation" class="peer sr-only">
+                                            <div class="px-4 py-2 rounded-full border border-slate-300 bg-white text-slate-600 text-[13px] font-bold transition-all hover:bg-slate-50 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 peer-checked:shadow-sm active:scale-95 flex items-center gap-2">
+                                                差異化教學
+                                            </div>
+                                        </label>
+                                    </div>
+                                    <!-- 防呆警示：超過3個顯示 -->
+                                    <div id="elementWarning" class="hidden mt-4 p-3 bg-amber-50 border border-amber-200 rounded-md flex items-start gap-2.5 text-amber-700 text-[13px] font-bold shadow-sm transition-all">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 mt-0.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                        <span>建議一次選擇 1～3 個教學元素融入，以避免教案目標發散或活動過度複雜。</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-6 md:p-10 flex-1 flex flex-col justify-between bg-white">
+                            
+                            <!-- 素養導向 Prompt 預覽 -->
+                            <div id="preview-competency" class="bg-[#faf9f8] border border-slate-200 rounded-lg p-6 md:p-8 mb-8 text-[15px] text-slate-600 leading-relaxed shadow-sm">
+                                <p class="mb-5 font-bold text-slate-800 flex items-center gap-2.5 text-lg border-b border-slate-200 pb-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2zm0 6v14m-5-6h10"/></svg>
+                                    產出的「素養導向教案」Prompt 將包含：
+                                </p>
+                                <ul class="list-none space-y-4 ml-1">
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>學科條件精準整合 (領域、年級、先備知識)</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>各教學階段的合理時間分配與活動架構</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>教師引導步驟與多元真實評量 (形成性評量)</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>學生迷思概念預判修正與生活情境建構</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>觸發反思的高層次黃金提問設計 (分析/評鑑/創造)</li>
+                                    <li class="coop-preview-item hidden flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 shadow-sm"></div><span class="coop-text font-bold text-indigo-700"></span></li>
+                                    <div class="elements-preview-container contents"></div>
+                                </ul>
+                            </div>
+
+                            <!-- 5E 探究模式 Prompt 預覽 -->
+                            <div id="preview-5e" class="hidden bg-[#faf9f8] border border-slate-200 rounded-lg p-6 md:p-8 mb-8 text-[15px] text-slate-600 leading-relaxed shadow-sm">
+                                <p class="mb-5 font-bold text-slate-800 flex items-center gap-2.5 text-lg border-b border-slate-200 pb-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2zm0 6v14m-5-6h10"/></svg>
+                                    產出的「5E 探究教案」Prompt 將包含：
+                                </p>
+                                <ul class="list-none space-y-4 ml-1">
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>標準 5E 探究核心架構 (參與、探索、解釋、精緻化、評鑑)</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>各階段時間分配與教師具體引導、放手細節</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>符合小學生理解的關鍵探究提問與回應預測</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>迷思概念攔截機制與高層次提問設計</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>確保落實從「具體動手操作」到「學科抽象概念」的過渡</li>
+                                    <li class="coop-preview-item hidden flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 shadow-sm"></div><span class="coop-text font-bold text-indigo-700"></span></li>
+                                    <div class="elements-preview-container contents"></div>
+                                </ul>
+                            </div>
+
+                            <!-- POE 探究模式 Prompt 預覽 -->
+                            <div id="preview-poe" class="hidden bg-[#faf9f8] border border-slate-200 rounded-lg p-6 md:p-8 mb-8 text-[15px] text-slate-600 leading-relaxed shadow-sm">
+                                <p class="mb-5 font-bold text-slate-800 flex items-center gap-2.5 text-lg border-b border-slate-200 pb-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2zm0 6v14m-5-6h10"/></svg>
+                                    產出的「POE 探究教案」Prompt 將包含：
+                                </p>
+                                <ul class="list-none space-y-4 ml-1">
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>Predict(預測)：引發學生思考與預測，活化先備經驗與迷思</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>Observe(觀察)：透過實驗操作或情境體驗，引導發現認知衝突</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>Explain(解釋)：引導學生重新整理觀察結果，並導入學科概念</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>各階段教師/學生活動細節與符合國小生的關鍵提問</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>迷思概念攔截與高層次提問設計 (分析/評鑑/創造)</li>
+                                    <li class="coop-preview-item hidden flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 shadow-sm"></div><span class="coop-text font-bold text-indigo-700"></span></li>
+                                    <div class="elements-preview-container contents"></div>
+                                </ul>
+                            </div>
+
+                            <!-- PBL 探究模式 Prompt 預覽 -->
+                            <div id="preview-pbl" class="hidden bg-[#faf9f8] border border-slate-200 rounded-lg p-6 md:p-8 mb-8 text-[15px] text-slate-600 leading-relaxed shadow-sm">
+                                <p class="mb-5 font-bold text-slate-800 flex items-center gap-2.5 text-lg border-b border-slate-200 pb-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2zm0 6v14m-5-6h10"/></svg>
+                                    產出的「PBL 教案」Prompt 將包含：
+                                </p>
+                                <ul class="list-none space-y-4 ml-1">
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>設計真實、開放、結構不良的核心問題 (The Big Problem) 作為起點</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>完整 PBL 五大階段 (問題分析、資料搜集、綜合、摘要、反思)</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>強調教師「教練」角色的鷹架引導與學生的主動探究行為</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>探究歷程中的錯誤邏輯診斷與高層次「黃金提問」設計</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>導入形成性評量與同儕互評/自我評價的省思機制</li>
+                                    <li class="coop-preview-item hidden flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 shadow-sm"></div><span class="coop-text font-bold text-indigo-700"></span></li>
+                                    <div class="elements-preview-container contents"></div>
+                                </ul>
+                            </div>
+
+                            <!-- UbD 評量模式 Prompt 預覽 -->
+                            <div id="preview-ubd" class="hidden bg-[#faf9f8] border border-slate-200 rounded-lg p-6 md:p-8 mb-8 text-[15px] text-slate-600 leading-relaxed shadow-sm">
+                                <p class="mb-5 font-bold text-slate-800 flex items-center gap-2.5 text-lg border-b border-slate-200 pb-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2zm0 6v14m-5-6h10"/></svg>
+                                    產出的「UbD 評量證據」Prompt 將包含：
+                                </p>
+                                <ul class="list-none space-y-4 ml-1">
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>萃取跨情境遷移的 Big Idea (大概念)</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>設計 2~3 題開放性 Essential Questions (核心問題)</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>預測迷思概念並分析可能原因</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>發展符合國小生活情境的 GRASPS 真實任務設計</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>確立具體可觀察的「理解證據」與評量標準</li>
+                                    <li class="coop-preview-item hidden flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 shadow-sm"></div><span class="coop-text font-bold text-indigo-700"></span></li>
+                                    <div class="elements-preview-container contents"></div>
+                                </ul>
+                            </div>
+
+                            <!-- UbD 學習經驗模式 Prompt 預覽 -->
+                            <div id="preview-ubd-exp" class="hidden bg-[#faf9f8] border border-slate-200 rounded-lg p-6 md:p-8 mb-8 text-[15px] text-slate-600 leading-relaxed shadow-sm">
+                                <p class="mb-5 font-bold text-slate-800 flex items-center gap-2.5 text-lg border-b border-slate-200 pb-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2zm0 6v14m-5-6h10"/></svg>
+                                    產出的「UbD 學習經驗」Prompt 將包含：
+                                </p>
+                                <ul class="list-none space-y-4 ml-1">
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>接續前次對話的設計 (緊扣 Big Idea 與 GRASPS)</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>三大階段設計：引起動機、發展活動、綜合活動</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>教師與學生活動、關鍵提問預測及檢核方法</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>融入從具體到抽象歷程與高層次提問設計</li>
+                                    <li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></div>包含至少一項差異化教學策略的落實</li>
+                                    <li class="coop-preview-item hidden flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 shadow-sm"></div><span class="coop-text font-bold text-indigo-700"></span></li>
+                                    <div class="elements-preview-container contents"></div>
+                                </ul>
+                                <div class="mt-6 pt-5 border-t border-slate-200">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-50 text-amber-700 text-[13px] font-bold border border-amber-200">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                        使用說明：此指令為銜接設計，請於 AI 完成【UbD 評量】產出後再貼上此指令。
+                                    </span>
+                                </div>
+                            </div>
+
+                            <button id="copyPromptBtn" class="w-full lg:w-2/3 mx-auto bg-slate-800 hover:bg-slate-900 text-white font-bold py-4 px-6 rounded-lg shadow-md transition-all flex justify-center items-center gap-3 transform active:scale-95 text-[16px] tracking-widest">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/></svg>
+                                複製專屬 AI 教案指令
+                            </button>
+
+                            <!-- AI 快速連結區塊 -->
+                            <div class="mt-10 pt-6 border-t border-slate-200">
+                                <p class="text-[13px] font-bold text-slate-500 tracking-wide text-center mb-4">🚀 或直接傳送指令至 AI 助手</p>
+                                <div class="flex flex-wrap justify-center gap-3">
+                                    <button id="btn-chatgpt" class="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-lg hover:border-slate-400 hover:bg-slate-50 transition-all text-[14px] font-bold text-slate-700 shadow-sm active:scale-95">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                        ChatGPT
+                                    </button>
+                                    <button id="btn-claude" class="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-lg hover:border-slate-400 hover:bg-slate-50 transition-all text-[14px] font-bold text-slate-700 shadow-sm active:scale-95">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                                        Claude
+                                    </button>
+                                    <button id="btn-gemini" class="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-lg hover:border-slate-400 hover:bg-slate-50 transition-all text-[14px] font-bold text-slate-700 shadow-sm active:scale-95">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+                                        Gemini
+                                    </button>
+                                </div>
+                                <p class="text-center text-[11px] text-slate-400 mt-3 font-medium">註：點擊按鈕將自動複製指令，請於開啟 AI 工具後直接貼上。</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                
+                <!-- 開發者頁尾宣告 -->
+                <footer class="text-center text-slate-400 text-[12px] font-medium pt-12 pb-6 tracking-wide">
+                    <p>Designed & Developed by 邱勁維 @ 2026</p>
+                    <p class="mt-1.5">ObjectiveLab 國小教師專用 AI 教學設計實驗室</p>
+                </footer>
+            </div>
+        </div>
+    </main>
+
+    <!-- 全版面編輯對話框 (Modal) -->
+    <div id="editModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden modal-enter transform" id="modalContent">
+            <div class="px-8 py-6 border-b border-slate-100 bg-[#faf9f8] flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 text-lg flex items-center gap-3 tracking-wide">
+                    <div class="bg-white text-slate-700 p-1.5 rounded border border-slate-200 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </div>
+                    確認與修改學習目標
+                </h3>
+                <button id="closeModalBtnTop" class="text-slate-400 hover:text-slate-800 focus:outline-none p-2 rounded-md hover:bg-slate-200/50 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="p-8 bg-white">
+                <p class="text-[14px] text-slate-500 mb-4 font-medium tracking-wide">請在此處進行最後的整句微調，若出現括號 <span class="font-mono text-[11px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-slate-600 font-bold">[ ]</span> 代表尚未填寫：</p>
+                <textarea id="modalTextarea" rows="4" class="w-full rounded-lg p-5 text-slate-800 text-lg resize-y leading-relaxed bg-[#faf9f8] border border-slate-200 focus:border-slate-500 focus:ring-2 focus:ring-slate-100 focus:outline-none transition-all"></textarea>
+            </div>
+            <div class="px-8 py-5 border-t border-slate-100 bg-[#faf9f8] flex justify-end gap-4">
+                <button id="cancelModalBtn" class="px-6 py-2.5 font-bold text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors focus:outline-none text-[14px] tracking-wide">返回修改</button>
+                <button id="confirmAddBtn" class="px-8 py-2.5 font-bold bg-slate-800 text-white rounded-lg shadow-sm hover:bg-slate-900 transition-all focus:outline-none flex items-center gap-2 active:scale-95 text-[14px] tracking-wide">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    確認加入清單
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 使用說明對話框 (Help Modal) -->
+    <div id="helpModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden modal-enter transform" id="helpModalContent">
+            <div class="px-8 py-6 border-b border-slate-100 bg-[#faf9f8] flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 text-lg flex items-center gap-3 tracking-wide">
+                    <div class="bg-white text-slate-700 p-1.5 rounded border border-slate-200 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+                    </div>
+                    平台使用說明
+                </h3>
+                <button id="closeHelpModalBtn" class="text-slate-400 hover:text-slate-800 focus:outline-none p-2 rounded-md hover:bg-slate-200/50 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="p-8 bg-white max-h-[65vh] overflow-y-auto text-[15px] text-slate-700 space-y-6 leading-relaxed">
+                <!-- Slogan 與簡介區塊 -->
+                <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 mb-6">
+                    <h4 class="font-bold text-slate-800 text-[16px] mb-2 font-serif-tc tracking-wide">ObjectiveLab 國小教師專用 AI 教學設計實驗室</h4>
+                    <p class="text-[14px] text-slate-600 font-medium">透過<span class="font-bold text-indigo-600">「教學模式 × 合作學習 × 教學元素」</span>的自由組合，協助您模組化生成 100+ 種高品質的 AI 教案指令。</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-slate-800 text-[16px] mb-3 border-l-[4px] border-indigo-500 pl-3">步驟 01：建構學習目標</h4>
+                    <ul class="list-none space-y-2 pl-2">
+                        <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">1.</span> 選擇偏好的「學習目標撰寫模式」（推薦使用：現代精準五要素）。</li>
+                        <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">2.</span> 點擊左側「行為動詞參考表」中的動詞，系統會自動填入欄位中。</li>
+                        <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">3.</span> 依序填寫其他要素，完成後點擊「檢視並加入清單」。</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-800 text-[16px] mb-3 border-l-[4px] border-indigo-500 pl-3">步驟 02：學習目標清單總覽</h4>
+                    <p class="pl-2 text-[14px]">在此區塊可檢視、刪除已建立的學習目標。如果僅需要純文字目標，可點擊右上角「複製全部目標」。</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-800 text-[16px] mb-3 border-l-[4px] border-indigo-500 pl-3">步驟 03：模組化生成 AI 教案指令</h4>
+                    <ul class="list-none space-y-2 pl-2 text-[14px]">
+                        <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">1.</span> <span class="font-bold text-slate-700">填寫基礎資訊：</span>包含教學領域、年級、節數與學生先備知識。</li>
+                        <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">2.</span> <span class="font-bold text-slate-700">選擇主架構：</span>挑選適合的「教學模式」（如 5E探究、UbD、PBL 等）。</li>
+                        <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">3.</span> <span class="font-bold text-slate-700">疊加附加指令：</span>您可依需求自由點選加入「合作學習模式」與「教學元素」（建議 1~3 個），教案預覽區會即時更新。</li>
+                        <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">4.</span> <span class="font-bold text-slate-700">輸出指令：</span>點擊下方按鈕可直接「複製指令」，或使用 AI 快速連結按鈕跳轉至 ChatGPT / Claude / Gemini 貼上。</li>
+                    </ul>
+                </div>
+                <div class="mt-8 pt-5 border-t border-slate-100">
+                    <p class="text-[12.5px] text-slate-400/80 leading-relaxed text-justify">
+                        ※ 註：本平台之學習目標生成架構與教學模式設計指令，係依據周新富（2017）《課程發展與設計》、周新富（2021）《教學原理與設計》等理論內涵進行建構與整合。
+                    </p>
+                </div>
+            </div>
+            <div class="px-8 py-5 border-t border-slate-100 bg-[#faf9f8] flex justify-end">
+                <button id="closeHelpModalBtnBottom" class="px-8 py-2.5 font-bold text-white bg-slate-800 rounded-lg shadow-sm hover:bg-slate-900 transition-all focus:outline-none active:scale-95 text-[14px] tracking-wide">了解，開始使用</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 學習目標撰寫指引對話框 (Guide Modal) -->
+    <div id="guideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden modal-enter transform" id="guideModalContent">
+            <div class="px-8 py-6 border-b border-slate-100 bg-[#faf9f8] flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 text-lg flex items-center gap-3 tracking-wide">
+                    <div class="bg-indigo-50 text-indigo-600 p-1.5 rounded border border-indigo-100 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    </div>
+                    各欄位填寫指引與範例
+                </h3>
+                <button id="closeGuideModalBtn" class="text-slate-400 hover:text-slate-800 focus:outline-none p-2 rounded-md hover:bg-slate-200/50 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="p-8 bg-white max-h-[65vh] overflow-y-auto">
+                
+                <!-- Mager 說明 -->
+                <div id="guide-mager" class="guide-section hidden space-y-5">
+                    <div class="border-l-[4px] border-indigo-500 pl-4 mb-6">
+                        <h4 class="font-bold text-slate-800 text-lg tracking-wide">Mager 三要素</h4>
+                        <p class="text-[13px] text-slate-500 mt-1 font-medium leading-relaxed">由 Robert Mager 提出，強調學習目標必須具備「可觀察性」與「可測量性」。</p>
+                    </div>
+                    <ul class="space-y-4">
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">1</span>可觀察行為 (Behavior)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">學習者必須展示的可觀察動作。請使用具體動詞（如：<span class="font-bold">寫出、指出、計算</span>），避免模糊動詞（如：了解、知道）。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">2</span>重要條件 (Condition)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">學習行為發生的情境或限制。例如：<span class="font-bold">提供臺灣地圖時、在沒有計算機的情況下、看完文章後</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">3</span>標準 (Criterion)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">評鑑學習是否達成的最低門檻或要求。例如：<span class="font-bold">10分鐘內完成、正確率達80%、至少寫出3個</span>。</p>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- ABCD 說明 -->
+                <div id="guide-abcd" class="guide-section hidden space-y-5">
+                    <div class="border-l-[4px] border-indigo-500 pl-4 mb-6">
+                        <h4 class="font-bold text-slate-800 text-lg tracking-wide">ABCD 四要素</h4>
+                        <p class="text-[13px] text-slate-500 mt-1 font-medium leading-relaxed">教學設計中最廣泛使用的基本格式，結構清晰完整，極度適合基礎教案編寫。</p>
+                    </div>
+                    <ul class="space-y-4">
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">A</span>對象 (Audience)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">明確指出學習者是誰。例如：<span class="font-bold">三年級學生、資源班學生</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">B</span>行為 (Behavior)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">預期的學習成果，必須是外顯動作。例如：<span class="font-bold">解釋原因、畫出電路圖</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">C</span>條件 (Condition)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">評量時所給予的環境條件或提供的輔助。例如：<span class="font-bold">給定一篇文章時、在小組討論後</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">D</span>程度 (Degree)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">達標的具體標準或熟練度。例如：<span class="font-bold">完全無誤、包含三個特徵、與同學合作</span>。</p>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Gagné 說明 -->
+                <div id="guide-gagne" class="guide-section hidden space-y-5">
+                    <div class="border-l-[4px] border-indigo-500 pl-4 mb-6">
+                        <h4 class="font-bold text-slate-800 text-lg tracking-wide">Gagné 五要素</h4>
+                        <p class="text-[13px] text-slate-500 mt-1 font-medium leading-relaxed">基於 Gagné 的學習條件論，特別強調「習得能力」的內在認知歷程轉化為外顯動詞。</p>
+                    </div>
+                    <ul class="space-y-4">
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">1</span>情境 (Situation)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">引起學習者表現行為的刺激情境。例如：<span class="font-bold">當被問到水循環過程時、面對衝突時</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">2</span>習得能力類型 (Capability)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">指 Gagné 定義的學習結果分類。例如：<span class="font-bold">認知策略、語文資訊、心像技能、態度</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">3</span>對象 (Audience)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">學習者是誰。例如：<span class="font-bold">五年級學生</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">4</span>動作動詞 (Action)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">表現該能力的具體外顯動作。例如：<span class="font-bold">描述、選擇、分類</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-indigo-700 mb-1.5 flex items-center gap-2"><span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded font-black">5</span>工具條件 (Tools)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">表現動作時所使用的工具、媒介或限制。例如：<span class="font-bold">使用字典、透過心智圖、口頭</span>。</p>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 現代精準五要素 說明 -->
+                <div id="guide-modern" class="guide-section hidden space-y-5">
+                    <div class="border-l-[4px] border-rose-500 pl-4 mb-6">
+                        <h4 class="font-bold text-slate-800 text-lg tracking-wide">現代精準五要素 (推薦使用)</h4>
+                        <p class="text-[13px] text-slate-500 mt-1 font-medium leading-relaxed">融合十二年國教「素養導向」與「真實情境評量」精神的改良版，最適合現行教案與 AI 指令產出。</p>
+                    </div>
+                    <ul class="space-y-4">
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-rose-600 mb-1.5 flex items-center gap-2"><span class="bg-rose-100 text-rose-800 text-[11px] px-2 py-0.5 rounded font-black">1</span>對象 (Audience)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">學習主體是誰。例如：<span class="font-bold">六年級學生</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-rose-600 mb-1.5 flex items-center gap-2"><span class="bg-rose-100 text-rose-800 text-[11px] px-2 py-0.5 rounded font-black">2</span>動詞 (Verb)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">對應認知/情意/技能層次的外顯動詞。例如：<span class="font-bold">歸納出、設計出、評鑑</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-rose-600 mb-1.5 flex items-center gap-2"><span class="bg-rose-100 text-rose-800 text-[11px] px-2 py-0.5 rounded font-black">3</span>情境 (Context)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">知識應用的真實生活情境或模擬任務。例如：<span class="font-bold">在資源回收區中、在規劃校外教學路線時</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-rose-600 mb-1.5 flex items-center gap-2"><span class="bg-rose-100 text-rose-800 text-[11px] px-2 py-0.5 rounded font-black">4</span>標準 (Criterion)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">評量的質性或量化要求。例如：<span class="font-bold">符合預算限制且包含三個景點、四種常見的</span>。</p>
+                        </li>
+                        <li class="bg-[#faf9f8] p-5 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="font-bold text-rose-600 mb-1.5 flex items-center gap-2"><span class="bg-rose-100 text-rose-800 text-[11px] px-2 py-0.5 rounded font-black">5</span>結果 (Result)</div>
+                            <p class="text-[14px] text-slate-600 leading-relaxed">最終產出的實體或表現形式。例如：<span class="font-bold">一份旅遊行程表、可回收物、一段三分鐘的報告</span>。</p>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 手動撰寫 說明 -->
+                <div id="guide-manual" class="guide-section hidden space-y-5">
+                    <div class="border-l-[4px] border-slate-500 pl-4 mb-6">
+                        <h4 class="font-bold text-slate-800 text-lg tracking-wide">手動撰寫模式</h4>
+                        <p class="text-[13px] text-slate-500 mt-1 font-medium leading-relaxed">適合已有特定目標格式、或需要針對上述要素進行微調修改時使用。</p>
+                    </div>
+                    <div class="bg-[#faf9f8] p-6 rounded-lg border border-slate-200 shadow-sm space-y-4">
+                        <p class="text-[14px] text-slate-600 leading-relaxed">
+                            💡 <span class="font-bold">撰寫小提示：</span>即使是手動撰寫，仍建議學習目標中至少包含<span class="font-bold text-indigo-600">「行為動詞」</span>與<span class="font-bold text-indigo-600">「評量標準」</span>。您可以隨時點擊左側的「行為動詞參考表」來幫助您找到最精確的動詞！
+                        </p>
+                        <div class="p-4 bg-white border border-slate-200 rounded-md">
+                            <div class="text-[12px] font-bold text-slate-400 mb-1">參考範例：</div>
+                            <p class="text-[14px] text-slate-700 font-medium">在觀看水循環教學影片後（情境），學生能繪製出（動詞）包含蒸發、凝結、降水三個階段（標準）的水循環圖（結果）。</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="px-8 py-5 border-t border-slate-100 bg-[#faf9f8] flex justify-end">
+                <button id="closeGuideModalBtnBottom" class="px-8 py-2.5 font-bold text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm hover:bg-slate-50 transition-all focus:outline-none active:scale-95 text-[14px] tracking-wide">關閉指引</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示區 -->
+    <div id="toastContainer" class="fixed bottom-8 right-8 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <script>
+        // -- 資料庫：從 PDF 轉換出來的行為動詞 --
+        const verbData = {
+            cognitive: [
+                { level: '記憶', verbs: ['認識', '回憶', '定義', '描述', '識別', '標明', '列舉', '配合', '指定', '概述', '複製', '陳述'] },
+                { level: '理解', verbs: ['說明', '舉例', '分類', '推斷', '比較', '解釋', '轉換', '辯護', '辨別', '評價', '引申', '歸納', '釋義', '預測', '改寫'] },
+                { level: '應用', verbs: ['執行', '實施', '改變(轉換)', '計算', '證明(說明或展示)', '發現(探索)', '操作', '修改', '預估(測)', '準備', '連結', '示範', '解決', '使用(運用)'] },
+                { level: '分析', verbs: ['差別', '組織', '歸因', '拆解', '圖示', '區別', '辨別', '識別', '(舉例)說明', '推論', '概述', '指出', '連結', '選擇', '區分', '細分'] },
+                { level: '評鑑', verbs: ['檢核', '評述', '評價', '比較', '評斷(總結)', '對照', '描述', '鑑別(區別)', '解釋', '證明', '詮釋', '連結(關聯)', '總結', '支持(證實)'] },
+                { level: '創造', verbs: ['創造', '計劃', '製作'] }
+            ],
+            affective: [
+                { level: '接受', verbs: ['詢問', '選擇', '描述', '(領會/採用/仿效)', '給予', '(維持/包含)', '識別', '(定位)', '指定', '指明', '回應', '使用'] },
+                { level: '反應(回應)', verbs: ['反應', '幫助', '順從', '遵守', '討論', '(接受/反應)', '標明', '執行(表現)', '實行', '呈現', '覺察', '背誦', '報告', '選擇', '識別', '編寫'] },
+                { level: '評價', verbs: ['完成', '描述', '區分', '解釋', '形成', '創始(著手)', '(邀約/引致)', '參與', '證明', '提議', '解讀', '報告', '選擇', '分享', '研究', '操作/運作'] },
+                { level: '重組或組織', verbs: ['堅持(遵守)', '改變', '安排', '結合', '對比', '完成', '辯護', '解釋', '歸納', '識別', '修改', '(整理/安排)', '組織', '準備', '連結', '綜合'] },
+                { level: '價值觀的型塑/品格的養成', verbs: ['扮演', '區別', '表現(展現/顯示)', '影響', '傾聽', '修改', '執行/表現', '實行', '提議', '具備', '詢問', '修訂', '服務/供應', '解決', '使用', '證實'] }
+            ],
+            psychomotor: [
+                { level: '感知', verbs: ['挑選', '描述', '發現', '區分', '辨別', '識別', '(隔離/脫離)', '連結', '選擇'] },
+                { level: '準備狀態', verbs: ['著手', '表現', '解釋', '行動(促使)', '進行', '反應', '回應', '示範', '開始', '自願'] },
+                { level: '機械化/複雜性的外在反應', verbs: ['集合(收集)', '建立', '校準', '建造', '拆卸', '表現', '解剖', '固定', '修理', '磨成', '加熱', '操作', '測量', '改正', '混和', '組織', '素描', '運作'] },
+                { level: '適應', verbs: ['改編/改建/適應', '修改', '改變', '重整', '重組', '修訂', '變更'] },
+                { level: '獨創', verbs: ['安排', '結合', '組成', '建造/建構', '設計', '創作/發明'] }
+            ]
+        };
+
+        let objectivesList = [];
+        let currentMethod = 'modern';
+        let currentPromptModel = 'competency';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('cognitive');
+            setupEventListeners();
+            updatePreviewText();
+        });
+
+        function setupEventListeners() {
+            const sidebar = document.getElementById('sidebar');
+            document.getElementById('toggleSidebar').addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+            });
+            document.getElementById('closeSidebar').addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+            });
+
+            // 點擊/聚焦動詞輸入框時，自動打開側邊欄
+            document.querySelectorAll('.verb-input').forEach(input => {
+                input.addEventListener('focus', (e) => {
+                    // 如果是手動輸入的大輸入框，則不自動彈出側邊欄，避免阻擋打字視線
+                    if (e.target.id !== 'manual-text') {
+                        sidebar.classList.remove('-translate-x-full');
+                    }
+                });
+            });
+
+            document.getElementById('domainTabs').addEventListener('click', (e) => {
+                if(e.target.tagName === 'BUTTON') {
+                    document.querySelectorAll('#domainTabs button').forEach(btn => {
+                        btn.classList.remove('tab-active');
+                        btn.classList.add('tab-inactive');
+                    });
+                    e.target.classList.remove('tab-inactive');
+                    e.target.classList.add('tab-active');
+                    renderSidebar(e.target.dataset.domain);
+                }
+            });
+
+            document.querySelectorAll('input[name="promptModel"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    currentPromptModel = e.target.value;
+
+                    ['competency', '5e', 'poe', 'pbl', 'ubd', 'ubd-exp'].forEach(id => {
+                        const el = document.getElementById(`preview-${id}`);
+                        if (el) {
+                            if (currentPromptModel === id) {
+                                el.classList.remove('hidden');
+                            } else {
+                                el.classList.add('hidden');
+                            }
+                        }
+                    });
+                });
+            });
+
+            document.querySelectorAll('input[name="method"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    currentMethod = e.target.value;
+                    document.querySelectorAll('.target-form').forEach(form => form.classList.add('hidden'));
+                    document.getElementById(`form-${currentMethod}`).classList.remove('hidden');
+                    updatePreviewText();
+                });
+            });
+
+            document.querySelectorAll('input[type="text"], textarea').forEach(input => {
+                input.addEventListener('input', updatePreviewText);
+            });
+
+            document.getElementById('triggerModalBtn').addEventListener('click', handleTriggerModal);
+            document.getElementById('closeModalBtnTop').addEventListener('click', closeModal);
+            document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+            document.getElementById('confirmAddBtn').addEventListener('click', confirmAddObjective);
+            document.getElementById('copyObjectivesBtn').addEventListener('click', copyObjectives);
+            document.getElementById('copyPromptBtn').addEventListener('click', copyPrompt);
+
+            // 綁定 AI 快速連結按鈕
+            document.getElementById('btn-chatgpt').addEventListener('click', () => {
+                const text = generatePromptText();
+                if (!text) return showToast('請先建立至少一個學習目標', true);
+                copyToClipboard(text, '已複製指令！請於 ChatGPT 貼上');
+                window.open('https://chatgpt.com/', '_blank');
+            });
+            document.getElementById('btn-claude').addEventListener('click', () => {
+                const text = generatePromptText();
+                if (!text) return showToast('請先建立至少一個學習目標', true);
+                copyToClipboard(text, '已複製指令！請於 Claude 貼上');
+                window.open('https://claude.ai/', '_blank');
+            });
+            document.getElementById('btn-gemini').addEventListener('click', () => {
+                const text = generatePromptText();
+                if (!text) return showToast('請先建立至少一個學習目標', true);
+                copyToClipboard(text, '已複製指令！請於 Gemini 貼上');
+                window.open('https://gemini.google.com/app', '_blank');
+            });
+
+            // 綁定「使用說明」對話框的事件
+            document.getElementById('openHelpBtn').addEventListener('click', openHelpModal);
+            document.getElementById('closeHelpModalBtn').addEventListener('click', closeHelpModal);
+            document.getElementById('closeHelpModalBtnBottom').addEventListener('click', closeHelpModal);
+
+            // 綁定「撰寫指引」對話框的事件
+            document.getElementById('openGuideBtn').addEventListener('click', openGuideModal);
+            document.getElementById('closeGuideModalBtn').addEventListener('click', closeGuideModal);
+            document.getElementById('closeGuideModalBtnBottom').addEventListener('click', closeGuideModal);
+
+            // 綁定「合作學習模式」單選與取消邏輯
+            document.querySelectorAll('input[name="coopModel"]').forEach(cb => {
+                cb.addEventListener('change', function() {
+                    if (this.checked) {
+                        // 如果被選中，將其他選項取消打勾
+                        document.querySelectorAll('input[name="coopModel"]').forEach(other => {
+                            if (other !== this) other.checked = false;
+                        });
+                    }
+                    // 無論是選中還是取消，都更新預覽
+                    updateCoopPreview();
+                });
+            });
+            
+            // 綁定「教學元素」勾選事件，即時更新預覽與警示
+            document.getElementById('teachingElementsContainer').addEventListener('change', updateElementsPreview);
+        }
+
+        function openGuideModal() {
+            // 隱藏所有 guide section
+            document.querySelectorAll('.guide-section').forEach(sec => sec.classList.add('hidden'));
+            // 根據當前的 currentMethod 顯示對應的指引
+            const targetSection = document.getElementById(`guide-${currentMethod}`);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+            }
+
+            const modal = document.getElementById('guideModal');
+            const modalContent = document.getElementById('guideModalContent');
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                modalContent.classList.add('modal-enter-active');
+                modalContent.classList.remove('modal-enter');
+            });
+        }
+
+        function closeGuideModal() {
+            const modal = document.getElementById('guideModal');
+            const modalContent = document.getElementById('guideModalContent');
+            modalContent.classList.remove('modal-enter-active');
+            modalContent.classList.add('modal-enter');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function updateCoopPreview() {
+            const checkedCoop = document.querySelector('input[name="coopModel"]:checked');
+            const coopModel = checkedCoop ? checkedCoop.value : 'none';
+            const coopItems = document.querySelectorAll('.coop-preview-item');
+            
+            const coopPreviewTexts = {
+                'learning-together': '附加【共同學習法】：建立正向互賴與個別責任的小組機制',
+                'jigsaw-2': '附加【拼圖法第二代】：安排專家小組與原小組的同儕教學任務',
+                'stad': '附加【STAD 區分法】：規劃異質分組學習與個人進步分數獎勵',
+                'twps': '附加【思－想－討－享】：設計個人思考、兩兩討論與發表流程',
+                'tps': '附加【TPS 思考-配對-分享】：引導個人思考、兩人配對交流與全班分享',
+                'ball-toss': '附加【拋繡球法】：運用拋球互動促進全班提問與經驗交流'
+            };
+
+            coopItems.forEach(item => {
+                if (coopModel === 'none') {
+                    item.classList.add('hidden');
+                } else {
+                    item.classList.remove('hidden');
+                    item.querySelector('.coop-text').textContent = coopPreviewTexts[coopModel];
+                }
+            });
+        }
+
+        function updateElementsPreview() {
+            const checkboxes = document.querySelectorAll('#teachingElementsContainer input[type="checkbox"]:checked');
+            const count = checkboxes.length;
+            const warning = document.getElementById('elementWarning');
+            
+            // 超過 3 個時顯示警示
+            if (count > 3) {
+                warning.classList.remove('hidden');
+            } else {
+                warning.classList.add('hidden');
+            }
+
+            const elementPreviewTexts = {
+                'bilingual': '附加【雙語教學】：運用跨語言與多模態策略，營造雙語情境',
+                'digital': '附加【數位科技】：規劃數位工具操作，提升互動與學習成效',
+                'cross-domain': '附加【跨領域統整】：結合其他學科知識，引導學生進行跨域應用',
+                'sel': '附加【SEL 社會情緒】：融入情緒覺察、人際互動與自我反思',
+                'differentiation': '附加【差異化教學】：針對不同準備度學生提供鷹架與多元任務'
+            };
+
+            let html = '';
+            checkboxes.forEach(cb => {
+                if (elementPreviewTexts[cb.value]) {
+                    html += `<li class="flex items-start gap-3"><div class="mt-2.5 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 shadow-sm"></div><span class="font-bold text-emerald-700">${elementPreviewTexts[cb.value]}</span></li>`;
+                }
+            });
+
+            document.querySelectorAll('.elements-preview-container').forEach(container => {
+                container.innerHTML = html;
+            });
+        }
+
+        function openHelpModal() {
+            const modal = document.getElementById('helpModal');
+            const modalContent = document.getElementById('helpModalContent');
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                modalContent.classList.add('modal-enter-active');
+                modalContent.classList.remove('modal-enter');
+            });
+        }
+
+        function closeHelpModal() {
+            const modal = document.getElementById('helpModal');
+            const modalContent = document.getElementById('helpModalContent');
+            modalContent.classList.remove('modal-enter-active');
+            modalContent.classList.add('modal-enter');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function renderSidebar(domain) {
+            const container = document.getElementById('verbContainer');
+            container.innerHTML = '';
+            
+            verbData[domain].forEach(group => {
+                const groupDiv = document.createElement('div');
+                const title = document.createElement('h4');
+                title.className = 'text-[13px] font-bold text-slate-800 mb-3 tracking-widest uppercase border-b border-slate-200 pb-1.5 font-serif-tc';
+                title.textContent = group.level;
+                groupDiv.appendChild(title);
+                
+                const btnGrid = document.createElement('div');
+                btnGrid.className = 'flex flex-wrap gap-2';
+                
+                group.verbs.forEach(verb => {
+                    const btn = document.createElement('button');
+                    btn.className = 'verb-btn px-3 py-1.5 text-[13px] font-medium rounded-md shadow-sm active:scale-95';
+                    btn.textContent = verb;
+                    btn.onclick = () => insertVerb(verb);
+                    btnGrid.appendChild(btn);
+                });
+                
+                groupDiv.appendChild(btnGrid);
+                container.appendChild(groupDiv);
+            });
+        }
+
+        function insertVerb(verb) {
+            const activeForm = document.getElementById(`form-${currentMethod}`);
+            const verbInput = activeForm.querySelector('.verb-input');
+            if (verbInput) {
+                let cleanVerb = verb.replace(/[\(\)]/g, ''); 
+                if(cleanVerb.includes('/')) cleanVerb = cleanVerb.split('/')[0];
+                if(verb.includes('舉例')) cleanVerb = '舉例說明';
+
+                if(currentMethod === 'manual') {
+                    verbInput.value += (verbInput.value.length > 0 ? '' : '') + cleanVerb;
+                } else {
+                    verbInput.value = cleanVerb;
+                }
+                
+                updatePreviewText();
+                
+                verbInput.classList.add('bg-slate-100', 'border-slate-400');
+                setTimeout(() => {
+                    verbInput.classList.remove('bg-slate-100', 'border-slate-400');
+                }, 300);
+
+                // 行動裝置點選動詞後，自動收起側邊欄以方便檢視結果
+                if (window.innerWidth < 768) {
+                    document.getElementById('sidebar').classList.add('-translate-x-full');
+                }
+            }
+        }
+
+        function wrapPreview(text) {
+            if(!text) return '';
+            return text.replace(/\[(.*?)\]/g, '<span class="ph-tag">$1</span>');
+        }
+
+        function updatePreviewText() {
+            let resultHtml = '';
+            
+            if(currentMethod === 'mager') {
+                const b = document.getElementById('mager-behavior').value || '[行為]';
+                const c = document.getElementById('mager-condition').value || '[條件]';
+                const cr = document.getElementById('mager-criterion').value || '[標準]';
+                resultHtml = wrapPreview(`${c !== '[條件]' ? `在${c}下，` : ''}學生能${b}${cr}。`);
+                document.getElementById('preview-mager').innerHTML = resultHtml;
+            } else if (currentMethod === 'abcd') {
+                const a = document.getElementById('abcd-audience').value || '[對象]';
+                const b = document.getElementById('abcd-behavior').value || '[行為]';
+                const c = document.getElementById('abcd-condition').value || '[條件]';
+                const d = document.getElementById('abcd-degree').value || '[程度]';
+                resultHtml = wrapPreview(`${c !== '[條件]' ? `${c}，` : ''}${a}能${b}${d}。`);
+                document.getElementById('preview-abcd').innerHTML = resultHtml;
+            } else if (currentMethod === 'gagne') {
+                const s = document.getElementById('gagne-situation').value || '[情境]';
+                const c = document.getElementById('gagne-capability').value || '[能力]';
+                const a = document.getElementById('gagne-audience').value || '[對象]';
+                const act = document.getElementById('gagne-action').value || '[動詞]';
+                const t = document.getElementById('gagne-tools').value || '[工具]';
+                resultHtml = wrapPreview(`在${s}下，${a}能以${c}，${t !== '[工具]' ? `透過${t}` : ''}${act}。`);
+                document.getElementById('preview-gagne').innerHTML = resultHtml;
+            } else if (currentMethod === 'modern') {
+                const a = document.getElementById('modern-audience').value || '[對象]';
+                const v = document.getElementById('modern-verb').value || '[動詞]';
+                const c = document.getElementById('modern-context').value || '[情境]';
+                const cr = document.getElementById('modern-criterion').value || '[標準]';
+                const r = document.getElementById('modern-result').value || '[結果]';
+                resultHtml = wrapPreview(`${a}能${v}${c}${cr}的${r}。`);
+                document.getElementById('preview-modern').innerHTML = resultHtml;
+            }
+        }
+
+        function handleTriggerModal() {
+            let resultText = '';
+            
+            if(currentMethod === 'mager') {
+                resultText = document.getElementById('preview-mager').textContent;
+            } else if (currentMethod === 'abcd') {
+                resultText = document.getElementById('preview-abcd').textContent;
+            } else if (currentMethod === 'gagne') {
+                resultText = document.getElementById('preview-gagne').textContent;
+            } else if (currentMethod === 'modern') {
+                resultText = document.getElementById('preview-modern').textContent;
+            } else if (currentMethod === 'manual') {
+                resultText = document.getElementById('manual-text').value;
+                if(!resultText.trim()) return showToast('請先輸入內容', true);
+            }
+
+            if (currentMethod !== 'manual') {
+                resultText = resultText.replace(/，，/g, '，').replace(/。，/g, '。').replace(/^，/, '').replace(/，。/g, '。');
+            }
+
+            const modal = document.getElementById('editModal');
+            const modalContent = document.getElementById('modalContent');
+            const textarea = document.getElementById('modalTextarea');
+            
+            textarea.value = resultText;
+            modal.classList.remove('hidden');
+            
+            requestAnimationFrame(() => {
+                modalContent.classList.add('modal-enter-active');
+                modalContent.classList.remove('modal-enter');
+            });
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('editModal');
+            const modalContent = document.getElementById('modalContent');
+            
+            modalContent.classList.remove('modal-enter-active');
+            modalContent.classList.add('modal-enter');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function confirmAddObjective() {
+            const finalObj = document.getElementById('modalTextarea').value.trim();
+            if(!finalObj) return showToast('學習目標不能為空', true);
+
+            objectivesList.push(finalObj);
+            renderObjectives();
+            closeModal();
+            
+            if(currentMethod !== 'manual') {
+                const activeForm = document.getElementById(`form-${currentMethod}`);
+                const inputsToClear = activeForm.querySelectorAll('input:not([id$="-audience"])');
+                inputsToClear.forEach(input => input.value = '');
+                updatePreviewText();
+            } else {
+                document.getElementById('manual-text').value = '';
+            }
+
+            showToast('已成功加入清單！');
+        }
+
+        function renderObjectives() {
+            const listUl = document.getElementById('objectivesList');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (objectivesList.length === 0) {
+                listUl.innerHTML = '';
+                emptyState.style.display = 'flex';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            listUl.innerHTML = '';
+            
+            objectivesList.forEach((obj, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-start gap-5 bg-white p-5 md:p-6 rounded-lg border border-slate-200 shadow-sm';
+                
+                const textDiv = document.createElement('div');
+                textDiv.className = 'text-slate-800 text-[16px] leading-relaxed flex-1 font-medium flex gap-4';
+                textDiv.innerHTML = `<span class="font-serif-tc italic text-slate-400 font-bold shrink-0 mt-0.5">${(index + 1).toString().padStart(2, '0')}.</span><span class="pt-0.5">${obj}</span>`;
+                
+                const delBtn = document.createElement('button');
+                delBtn.className = 'text-slate-400 hover:text-slate-800 p-2 rounded-md transition-all flex-shrink-0 hover:bg-slate-100 active:scale-95';
+                delBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+                delBtn.onclick = () => {
+                    objectivesList.splice(index, 1);
+                    renderObjectives();
+                };
+
+                li.appendChild(textDiv);
+                li.appendChild(delBtn);
+                listUl.appendChild(li);
+            });
+        }
+
+        function copyObjectives() {
+            if(objectivesList.length === 0) return showToast('清單是空的', true);
+            const text = objectivesList.map((obj, i) => `${i + 1}. ${obj}`).join('\n');
+            copyToClipboard(text, '已複製目標清單！');
+        }
+
+        function generatePromptText() {
+            if(objectivesList.length === 0) return null;
+            
+            const grade = document.getElementById('gradeInput').value || '＿';
+            const subject = document.getElementById('subjectInput').value || '（請根據目標自行判斷）';
+            const priorKnowledgeInput = document.getElementById('priorKnowledgeInput').value.trim();
+            const priorKnowledge = priorKnowledgeInput ? priorKnowledgeInput : '（請 AI 自行假設學生具備之先備知識）';
+            
+            // 處理節數與總時間計算
+            const periodVal = document.getElementById('periodInput').value || '1';
+            const period = parseInt(periodVal, 10) || 1;
+            const timeText = `${period} 節課，一節40分鐘`;
+            
+            const objectivesText = objectivesList.map((obj, i) => `${i + 1}. ${obj}`).join('\n');
+
+            let promptText = '';
+
+            // 1. 主教案架構
+            if (currentPromptModel === 'competency') {
+                promptText = `你是一名熟習十二年國教的專業國小教師，請根據以下學習目標與條件，設計一份完整且具素養導向的教案：
+
+【課程基本資訊】
+1. 領域/科目：${subject}
+2. 教學對象：國小${grade}年級
+3. 學生先備知識：${priorKnowledge}
+4. 課程時間：${timeText}
+
+【學習目標】
+${objectivesText}
+
+【教案教學架構要求】
+請依序包含以下三個階段，並明確標示各階段預計的「分配時間」：
+1. 引起動機：需結合學生的生活情境。
+2. 發展活動：至少包含 2 個活動（需包含具體操作、討論或任務）。
+3. 綜合活動：需包含課程統整與學習檢核。
+
+【教學環節要求】
+在每個階段的活動中，請標示出：
+* 教學活動內容（包含：教師具體引導步驟、簡單且符合國小生理解的提問句、學生的預期回應。）
+* 對應的學習目標、輔助教學資源/教具、評量方式（形成性評量，如：觀察、實作等多元評量與真實評量方法）
+
+【教學特色要求】
+* 教學歷程必須展現「具體操作或生活經驗」引導到「抽象概念」的過程。
+* 在發展活動中，請特別標示出「學生容易產生迷思概念」的節點，並寫出教師的引導與修正策略。
+* 請在教案中設計並特別標註一題「課堂高層次提問」（非記憶型，需引導學生分析、評鑑或創造）。
+
+【輸出格式】
+請以清楚分段、排版整齊的方式呈現，不需過多廢話，產出適合直接用於教學現場或報告簡報的專業格式。`;
+            } else if (currentPromptModel === '5e') {
+                promptText = `你是一名精通 5E 探究教學模式（5E Instructional Model） 與十二年國教素養導向教學的專業國小教師。請根據以下設定，設計一份結構完整且具啟發性的教案：
+
+【課程基本資訊】
+領域/科目：${subject}
+教學對象：國小${grade}年級
+課程時間：${timeText}
+先備知識：${priorKnowledge}
+
+【學習目標】
+${objectivesText}
+
+【教案撰寫要求】
+請嚴格遵守 5E 探究教學模式 之架構，並在各階段標明「分配時間」：
+
+* 參與 (Engage)：
+核心目標：連結生活情境，利用提問或情境佈置引發學生的好奇心與學習動機。
+
+* 探索 (Explore)：
+核心目標：設計具體的動手操作或任務，讓學生在沒有教師直接教學的情況下，透過觀察、記錄與同儕協作建構共同經驗。
+
+* 解釋 (Explain)：
+核心目標：引導學生分享探索發現，教師適時引入正式定義與理論概念，協助學生釐清邏輯。
+
+* 精緻化 (Elaborate)：
+核心目標：將所學概念遷移至新情境，深化理解並練習解決類似問題。
+
+* 評鑑 (Evaluate)：
+核心目標：包含學生的自我評估與教師的總結性/形成性評量。
+
+【教學內容細節】
+在每個階段中，請務必包含：
+* 教學活動內容：條列教師具體引導步驟。
+* 關鍵提問：請設計「簡單、口語化且符合小學生理解」的提問句，並預測學生的回應。
+* 教學資源：註明所需的教具、影片或數位工具。
+* 評量方式：註明該階段使用的多元評量方法（如：口頭回答、實作表現、同儕檢核等）。
+
+【特色要求：專業加強】
+* 迷思概念攔截：請在「解釋」階段特別標示出「學生容易產生的迷思概念節點」，並寫出具體的引導修正策略。
+* 高層次提問設計：在教案中至少設計一題「高層次提問」（需涉及分析、評鑑或創造層次），並用【高層次提問】標註。
+* 具體到抽象：確保教案體現從「動手做/生活感官」過度到「學科原理/抽象名詞」的過程。
+* 請避免活動過多或過度理想化，需符合國小 ${period} 節課（一節40分鐘）的真實教學節奏。
+
+【輸出格式】
+請以清晰的表格或標題分段呈現，排版整齊，刪除多餘的開場白，直接產出可供教學實務或報告使用的專業教案。`;
+            } else if (currentPromptModel === 'poe') {
+                promptText = `你是一名熟悉 POE（Predict-Observe-Explain）教學模式、概念改變教學與十二年國教素養導向教學的專業國小教師。
+請根據以下設定，設計一份符合 POE 教學模式的完整教案。
+
+【課程基本資訊】
+領域/科目：${subject}
+教學對象：國小${grade}年級
+課程時間：${timeText}
+學生先備知識：${priorKnowledge}
+
+【學習目標】
+${objectivesText}
+
+【教案要求】
+請依照 POE（Predict－Observe－Explain）三階段規劃完整教學流程，並標示各階段時間分配：
+
+Predict（預測）
+核心目標：
+引發學生思考與預測。
+活化學生原有經驗與可能的迷思概念。
+請包含：
+* 教師活動
+* 學生活動
+* 關鍵提問（需符合國小學生理解）
+* 預測學生可能出現的想法與答案
+* 學生容易產生的迷思概念
+* 教學資源
+* 評量方式
+請特別強調：
+不要立即公布正確答案。
+鼓勵學生說出自己的理由與想法。
+
+Observe（觀察）
+核心目標：
+透過實驗、操作、觀察或情境體驗，讓學生檢驗自己的預測。
+引導學生發現認知衝突。
+請包含：
+* 教師活動
+* 學生活動
+* 操作或觀察活動設計
+* 關鍵提問
+* 學生可能觀察到的現象
+* 學生可能產生的疑惑
+* 教學資源
+* 評量方式
+請特別強調：
+學生需透過親身觀察或操作獲得經驗。
+教師避免直接講述結論。
+
+Explain（解釋）
+核心目標：
+引導學生重新整理觀察結果。
+建立正確概念並修正迷思概念。
+請包含：
+* 教師活動
+* 學生活動
+* 概念統整方式
+* 正式學科概念或名詞導入
+* 迷思概念修正策略
+* 關鍵提問
+* 教學資源
+* 評量方式
+
+【特色要求】
+* 教學需體現「從生活經驗與感官觀察，逐步建立抽象概念」的歷程。
+* 至少設計一題【高層次提問】（分析、評鑑或創造層次）。
+* 強調學生的思考歷程，而非直接記憶答案。
+* 避免活動過度理想化，需符合國小 ${period} 節課（一節40分鐘）真實教學節奏。
+* 請使用口語化且適合國小學生理解的提問句。
+
+【輸出格式】
+請以清楚標題、表格或條列方式呈現，可直接作為正式教案、公開觀課或課程簡報使用。`;
+            } else if (currentPromptModel === 'pbl') {
+                promptText = `你是一名熟習十二年國教、擅長問題導向學習（PBL）的專業國小教師。請根據以下學習目標與真實情境，設計一份完整且具素養導向的 PBL 教案：
+
+【基本資訊】
+領域/科目：${subject}
+教學對象：國小${grade}年級
+學生先備知識：${priorKnowledge}
+課程時間：${timeText}（註：若節數較少，請以『單節精華版』或『系列課程的首節』進行設計）
+
+【學習目標】
+${objectivesText}
+
+【核心問題設計 (The Big Problem)】
+請設計一個「真實、開放、結構不良」的複雜問題情境，作為整個學習的起點。
+
+【教案教學架構要求】
+請依據 PBL 五大階段進行設計，並明確標示各階段預計的「分配時間」：
+* 問題分析階段：引導學生進入情境、確認問題，並討論『我們已知什麼』與『我們需要知道什麼』。
+* 資料搜集階段：設計學生進行分組探究、觀察或查閱資料的具體任務。
+* 綜合階段：引導分組彙整資訊，討論並初步發展解決方案。
+* 摘要階段：各組分享探究成果或初步方案，進行交流。
+* 反思階段：針對探究過程進行自我評價與省思。
+
+【教學環節要求】
+在每個階段的活動中，請標示出：
+* 教學活動內容（包含：教師的鷹架引導、符合國小生理解的提問句、學生的預期反應與探究行為）。
+* 評量方式：需包含「形成性評量」與「同儕互評/自評」。
+* 教具與資源：如學習單、Padlet、平板、參考書籍等。
+
+【教學特色要求】
+學生中心：教學歷程須展現從「觀察問題」到「主動找尋答案」的轉變，教師應扮演「教練」而非知識給予者。
+迷思診斷：請特別標示出「學生在探究中容易產生的錯誤邏輯或偏見」，並提供引導策略。
+高層次提問：設計至少一題能觸發學生分析、評鑑或創造的「黃金提問」。
+可行性：活動設計需符合國小教學現場，避免過於龐大而無法落實。
+
+【輸出格式】
+請以清楚分段、排版整齊的方式呈現，產出適合直接用於教學現場、簡報或教案的專業格式。`;
+            } else if (currentPromptModel === 'ubd') {
+                promptText = `你是一名熟悉 UbD（Understanding by Design）逆向課程設計、十二年國教素養導向教學與真實評量的專業國小教師。
+請根據以下基本資料與學習目標，協助規劃 UbD 第二階段（理解證據設計）。
+
+【基本資料】
+領域/科目：${subject}
+教學對象：國小${grade}年級
+課程時間：${timeText}
+學生先備知識：${priorKnowledge}
+
+【學習目標】
+${objectivesText}
+
+【任務要求】
+請協助產出以下內容：
+
+Big Idea（大概念）
+請說明學生在本課程中真正應理解、能跨情境遷移的核心概念。
+避免只寫知識點或程序技能。
+
+Essential Questions（核心問題）
+請設計 2～3 題開放性、高層次且適合國小學生思考的問題。
+問題需能引導學生持續思考，而非只有單一標準答案。
+
+容易產生的迷思概念
+請列出學生可能出現的錯誤理解。
+並簡要分析其可能原因。
+
+GRASPS 真實任務設計
+請依照 GRASPS 架構設計一個符合國小學生生活情境的真實任務：
+Goal（目標）
+Role（角色）
+Audience（對象）
+Situation（情境）
+Product / Performance（作品或表現）
+Standards（成功標準）
+
+學習證據
+學生需透過哪些行為、表現或作品，才能證明真正理解本課程概念？
+
+【特色要求】
+強調「理解」與「遷移」，避免單純記憶與程序練習。
+真實任務需符合國小學生生活經驗。
+請避免過度理想化或難以實施的活動。
+請使用清楚條列與標題呈現。`;
+            } else if (currentPromptModel === 'ubd-exp') {
+                promptText = `〔請接續前次對話〕
+
+請根據前面已完成的學習目標、Big Idea、Essential Questions 與 GRASPS 真實任務，規劃 UbD 第三階段（學習經驗與教學活動）。
+
+【教學基本資訊】
+領域/科目：${subject}
+教學對象：國小${grade}年級
+課程時間：${timeText}
+
+【教案要求】
+
+請依據前述提供的學習目標、Big Idea、Essential Questions 與 GRASPS 真實任務，以「引起動機、發展活動、綜合活動」三大階段規劃完整教學流程，並標示各階段時間分配：
+
+1. 引起動機
+* 結合生活情境，引發學生學習動機與好奇心。
+* 可透過提問、圖片、影片、故事或實際情境導入課程。
+
+2. 發展活動
+* 設計具體操作、觀察、討論、合作或探究活動。
+* 引導學生從活動中發現問題、整理想法與建構概念。
+* 教師適時導入正式概念與學科名詞。
+* 鼓勵學生將所學應用於不同情境。
+
+3. 綜合活動
+* 協助學生統整本節課重點與核心概念。
+* 包含形成性評量、自我評估、同儕回饋或學習反思。
+* 引導學生檢視自己是否真正理解與能夠應用所學。
+
+【每個階段需包含】
+* 教師活動
+* 學生活動
+* 關鍵提問（需口語化且符合國小學生理解）
+* 預測學生可能回應
+* 教學資源
+* 用來了解學生是否達成學習目標的方法，例如觀察、實作或作品檢核等。
+
+【特色要求】
+* 教學需體現「從具體經驗到抽象概念」的歷程。
+* 至少設計一題【高層次提問】（分析、評鑑或創造層次）。
+* 加入至少一項差異化教學策略。
+* 避免活動過多或過度理想化，需符合國小 ${period} 節課（一節40分鐘）的真實節奏。
+
+【輸出格式】
+請以清楚標題、表格或條列方式呈現，可直接作為正式教案或課程簡報使用。`;
+            }
+
+            // 2. 合作學習附加指令處理
+            const checkedCoop = document.querySelector('input[name="coopModel"]:checked');
+            const coopModel = checkedCoop ? checkedCoop.value : 'none';
+            
+            const coopPrompts = {
+                'learning-together': `\n\n【合作學習附加要求｜共同學習法（Learning Together）】
+請於教學活動中融入「共同學習法（Learning Together）」之合作學習精神，並符合以下原則：
+1. 正向互賴
+• 小組成員需共同完成任務。
+• 學生需透過彼此合作才能達成學習目標。
+2. 個別責任
+• 每位學生皆需參與討論、操作或發表。
+• 避免由少數學生主導全部活動。
+3. 面對面互動
+• 鼓勵學生互相討論、解釋與協助理解。
+• 請設計學生彼此交流與分享想法的機會。
+4. 小組合作技巧
+• 教師需適時引導學生傾聽、輪流發言、尊重他人意見與共同解決問題。
+5. 組間合作
+• 將合作概念跨展到全班，如一個小組完成任務鼓勵成員至其他未完成組別協助。
+6. 小組反思
+• 請於課程結尾加入簡單的小組反思活動。
+• 引導學生思考合作過程中的優點、困難與改進方式。
+【補充要求】
+• 需說明教師期望行為，如專心參與合作學習、不做自己的事情。
+• 小組任務需符合國小學生能力與課堂時間。
+• 請避免形式化分組，需真正體現合作學習歷程。
+• 可適度安排角色分工（如：記錄長、發表長、器材長等）。
+• 評量方式可包含同儕互評、小組表現或個別參與情形。`,
+                
+                'jigsaw-2': `\n\n【合作學習附加要求｜拼圖法第二代（Jigsaw II）】
+請於教學活動中融入「拼圖法第二代（Jigsaw II）」之合作學習策略，並符合以下原則：
+1. 原小組（Home Group）
+• 請先將學生分為異質性小組。
+• 每位學生皆需負責不同的學習子主題或任務。
+2. 專家小組（Expert Group）
+• 請安排負責相同子主題的學生組成「專家小組」。
+• 學生需共同討論、整理與理解該主題重點。
+3. 返回原小組教學
+• 學生返回原小組後，需向組員解說自己負責的內容。
+• 鼓勵學生使用口語化、易懂的方式進行同儕教學。
+4. 資訊互賴
+• 小組成員需透過彼此分享資訊，才能完成整體任務。
+• 避免學生只完成自己部分而缺乏整體理解。
+5. 小組共同成果
+• 請設計需整合所有組員資訊才能完成的共同任務、作品或討論活動。
+【補充要求】
+• 小組活動需符合國小學生能力與課堂時間。
+• 教師需適時協助學生整理重點與確認理解。
+• 可加入學習單、圖表整理、概念圖或簡易口頭報告。
+• 評量方式可包含：個別學習表現、同儕教學表現、小組共同成果、課堂參與情形。
+• 請避免活動過度複雜，需符合國小課程實際操作節奏。`,
+                
+                'stad': `\n\n【合作學習附加要求｜STAD（Student Teams-Achievement Divisions）】
+請於教學活動中融入「STAD（學生小組成就區分法）」之合作學習策略，並符合以下原則：
+1. 全班授課
+• 每個單元教學時，教師以講解、討論、圖片或多媒體方式呈現單元內容。說明教材重點與學習目標。
+2. 異質性分組學習
+• 請將學生分為異質性小組（依照學生能力、性別等特質）。
+• 小組成員需包含不同能力程度學生，以促進彼此協助與共同學習。
+• 全班授課後進行分組學習，提供作業單、學習材料，小組共同討論研究教材。
+• 成員發生錯誤時互相訂正以建立正確觀念。精熟單元教材共同完成學習目標。
+3. 小考
+• 每位學生皆需獨立完成學習任務、練習或評量。避免由少數學生代替他人完成。
+• 評量分成學習過程中「個人合作表現」及「學習結果」。
+4. 個人進步分數
+• 小組需共同努力提升所有成員的學習表現。強調團隊合作與共同進步，而非個人競爭。
+• 每人能為小組爭取多少積分視其「進步」分數而定，小組分數是每位成員的進步分數的平均分。
+5. 小組回饋與鼓勵
+• 請於課程中安排小組互相鼓勵、回饋或簡單反思活動。
+• 將個人進步轉為小組表現分數，針對表現優異小組進行表揚。
+【補充要求】
+• 教學活動需符合國小學生能力與時間。請避免過度複雜的競賽制度。
+• 可適度加入：小組練習、同儕協助、概念討論、學習單合作、小組挑戰任務。
+• 評量方式可包含：個別學習表現、小組整體進步情形、課堂參與、同儕協助表現。
+• 教師需適時關注低參與學生，避免部分學生被邊緣化。`,
+                
+                'twps': `\n\n【合作學習附加要求｜思－想－討－享（Think-Write-Pair-Share）】
+請於教學活動中融入「思－想－討－享（Think-Write-Pair-Share）」之合作學習策略，並符合以下原則：
+1. 4人一組，各人獨自思考教師提問，將答案寫出來。
+2. 4人分為A、B兩組。每組兩人一起討論答案。
+3. 討論完後A、B兩組互相比較答案。
+【補充要求】
+• 問題設計需符合國小學生理解能力。
+• 請優先使用開放性、探究性或高層次問題。
+• 教師需鼓勵每位學生皆參與表達與討論。
+• 可適度加入：同儕回饋、多元觀點比較、概念整理、小組共識形成。
+• 評量方式可包含：個人思考內容、同儕討論參與情形、分享表達能力、小組討論成果。
+• 請避免討論時間過長或流程過於複雜，需符合國小課程實際節奏。`,
+                
+                'tps': `\n\n【合作學習附加要求｜TPS 「思考-配對-分享（Think-Pair-Share）」】
+請於教學活動中融入「TPS 思考-配對-分享（Think-Pair-Share）」之合作學習策略，並符合以下原則：
+
+Think（思考）
+• 教師提出問題、情境或任務後，請先提供學生個別獨立思考時間（約 1～2 分鐘）。
+• 鼓勵學生先在紙上、學習單或白板上記錄自己的想法與答案。
+• 避免教師立即公布標準答案，以培養學生主動思考與獨立判斷能力。
+
+Pair（配對）
+• 請安排學生兩人一組（可與鄰座配對）進行討論與交流。
+• 鼓勵學生互相分享自己的想法、理由與解題歷程。
+• 引導學生比較彼此觀點的異同，並透過討論逐步形成共識。
+
+Share（分享）
+• 教師可邀請小組向全班分享討論結果與思考歷程。
+• 鼓勵學生以口語化方式說明自己的觀點與理由，而非只回答結果。
+• 教師可適時整理與統整學生分享內容，引導學生聚焦核心概念。
+
+【補充要求】
+• 問題設計需符合國小學生理解能力。
+• 請優先使用：開放性問題、探究性問題、高層次思考問題、生活情境問題。
+• 教師需鼓勵每位學生皆參與思考、討論與分享。
+• 可適度加入：同儕回饋、概念比較、多元觀點交流、小組共識整理。
+• 評量方式可包含：個人思考內容、同儕討論參與情形、分享表達能力、小組交流成果。
+• 請避免討論流程過於冗長或複雜，需符合國小課堂實際操作節奏。`,
+
+                'ball-toss': `\n\n【合作學習附加要求｜拋繡球法（Ball Toss）】
+請於教學活動中融入「拋繡球法」之互動合作學習策略，並符合以下原則：
+1. 拋球互動
+• 請由一位學生開始，選擇組內另一位成員並將小球拋給對方，同時提出一個問題。
+• 問題可與課程內容、生活經驗、感受分享或學習反思相關。
+2. 回答與接續提問
+• 被選中的學生回答問題後，再選擇另一位組員繼續進行提問與拋球。
+• 活動需持續進行，直到所有組員皆參與提問與回答。
+3. 表達與傾聽
+• 鼓勵學生透過拋球活動表達自己的想法、感受與經驗。
+• 引導學生練習傾聽同儕意見與回應他人觀點。
+4. 互相訪問與交流
+• 可透過互相提問方式，引導學生了解彼此想法、整理學習概念或進行經驗交流。
+• 教師可依課程內容調整問題方向與深度。
+【補充要求】
+• 問題設計需符合國小學生理解能力。
+• 可使用：課程理解問題、學習心得、生活連結、感受分享、概念整理。
+• 教師需適時鼓勵較少發言學生參與。
+• 請避免學生重複選擇固定對象，確保每位學生皆有參與機會。
+• 活動流程需符合國小實際操作時間。
+• 評量方式可包含：課堂參與情形、口語表達、傾聽與回應能力、同儕互動表現。`
+            };
+
+            if (coopModel !== 'none' && coopPrompts[coopModel]) {
+                promptText += coopPrompts[coopModel];
+            }
+
+            // 3. 教學元素附加指令處理
+            const elementPrompts = {
+                'bilingual': `\n\n【教學元素附加要求｜雙語教學】
+請於教學活動中適度融入中文與英文的雙語授課模式，並符合以下原則：
+1. 課程學習目標導向
+• 整體課程仍應以原本學科學習目標為核心。
+• 請避免因雙語使用而偏離課程重點。
+• 本課程為雙語授課，不是英語課。
+2. 雙語使用情境
+• 請適度安排中英文並用之教學情境。
+• 英文可運用於：課室指令、關鍵概念、簡易提問、小組互動、學習任務
+3. 跨語言（Translanguaging）策略
+• 運用中英文交互理解與表達。
+• 可透過中英對照、重述、語意轉換等方式協助學生理解概念。
+• 避免全程使用英文。
+4. 多模態（Multimodal）策略
+• 請結合圖片、動作、圖表、實物、手勢、板書或數位媒體等方式協助學生理解內容。
+• 降低學生因語言造成的理解負擔。
+5. 英文使用規劃
+請列出本課程可能使用的英文，並分為：
+（1）課室英文（Classroom English）
+• 如：Listen carefully. / Work with your partner. / Please discuss together.
+（2）學術英文（Academic English）
+• 請聚焦本課程學習目標的核心概念相關單字。
+• 一堂課建議以不超過 10 個核心單字為原則。
+【補充要求】
+• 英文難度需符合國小學生程度。
+• 請避免過度使用艱深英文句子。
+• 教師可適時使用中文協助學生理解重要概念。
+• 雙語融入需自然且符合課堂情境，避免生硬翻譯。`,
+
+                'digital': `\n\n【教學元素附加要求｜數位科技融入】
+請於教學活動中適度融入數位科技工具，以提升學生互動、學習參與及學習成效，並符合以下原則：
+1. 學習目標導向
+• 數位科技使用需服務於課程學習目標與教學活動。
+• 請避免為了使用科技而使用科技。
+2. 數位工具融入
+• 請明確指出課程中所使用之數位工具或平台。
+• 可依課程需求適度使用 Canva、Padlet、Kahoot、Quizizz、數位白板、平板拍照錄影、Google 文件、Google 簡報、教育部因材網等數位工具。
+3. 科技融入情境
+• 數位工具可運用於資訊蒐集、小組討論、即時互動、學習成果展示、形成性評量、同儕回饋、概念整理與探究活動等教學情境。
+4. 學生操作參與
+• 鼓勵學生實際操作數位工具，而非僅由教師單向展示。
+• 請安排學生透過科技進行互動、創作、分享或合作。
+5. 教學與科技平衡
+• 教學重點應仍以學生理解與學習歷程為核心。
+• 科技工具應作為協助學習的媒介，而非取代教學本身。
+【補充要求】
+• 數位工具操作需符合國小學生能力與課堂時間。
+• 請避免安排過於複雜或耗時的科技操作流程。
+• 可適度安排學生拍照紀錄、錄音、簡易簡報或互動測驗。
+• 若適合，可加入即時回饋或形成性評量功能。
+• 評量方式可包含數位作品、線上互動紀錄、小組成果展示、即時測驗結果或學習歷程紀錄。`,
+
+                'cross-domain': `\n\n【教學元素附加要求｜跨領域統整】
+請於教學活動中融入跨領域統整設計，將本課程主題適度結合其他學科領域，以提升學生學習的連貫性、情境性與整體理解，並符合以下原則：
+1. 學習目標導向
+• 跨領域統整需以原本課程學習目標為核心。
+• 請避免為了跨領域而偏離主要學科重點。
+2. 跨領域連結
+• 請適度結合另一學科領域進行統整設計，例如：語文×藝術、自然×數學、社會×國語、綜合×健體、數學×科技。
+• 請說明不同領域間的連結方式與學習意義。
+3. 真實情境與應用
+• 請透過生活情境、任務或問題，引導學生理解不同學科之間的關聯。
+• 鼓勵學生將不同領域的知識與能力整合運用。
+4. 多元學習活動
+• 可適度安排圖表整理、藝術創作、口語表達、數據分析、探究活動、情境任務與小組合作等多元學習活動。
+5. 學生整合理解
+• 請引導學生思考：不同學科之間如何互相關聯？不同領域知識如何共同解決問題？所學內容如何應用於真實生活？
+【補充要求】
+• 跨領域統整需符合國小學生理解能力與課堂時間。
+• 請避免過度複雜或形式化的跨領域安排。
+• 跨領域活動應自然融入課程，而非額外拼貼內容。
+• 評量方式可包含跨領域作品、任務成果、小組討論、概念統整表現，以及口語分享與學習反思。`,
+
+                'sel': `\n\n【教學元素附加要求｜SEL 社會情緒學習（Social Emotional Learning）】
+請於教學活動中適度融入 SEL 元素，協助學生在學習過程中發展情緒覺察、人際互動、自我管理與合作能力，並符合以下原則：
+1. 融入課程
+• SEL 融入需忠於原本課程學習目標與教學活動。
+• 請避免將課程完全轉變為情緒教育或輔導活動。
+2. 情緒與學習歷程連結
+• 請適度引導學生覺察自己在學習過程中的情緒、想法、困難、挫折與成就感。
+• 鼓勵學生學習適當表達與調整情緒。
+3. 人際互動與同理
+• 請安排學生進行合作、討論、傾聽與分享。
+• 鼓勵學生尊重不同觀點，並練習理解他人想法與感受。
+4. 自我管理與反思
+• 可適度加入學習反思、自我檢核、學習目標設定或小組合作反思等活動。
+• 引導學生檢視自己的學習歷程與參與情形。
+5. 正向支持氛圍
+• 教師需營造安全、尊重與鼓勵表達的課堂氛圍。
+• 鼓勵學生勇於發表想法與面對錯誤。
+【補充要求】
+• SEL 融入需符合國小學生理解能力與課堂情境。
+• 請避免過度理想化或過度心理分析。
+• 可透過提問、討論、合作任務或反思活動自然融入 SEL。
+• 評量方式可包含學習反思、合作參與情形、同儕互動表現，以及學生的自我覺察與表達能力。`,
+
+                'differentiation': `\n\n【教學元素附加要求｜差異化教學（Differentiated Instruction）】
+請於教學活動中適度融入差異化教學設計，以回應學生不同的學習能力、學習速度、興趣與學習需求，並符合以下原則：
+1. 學習目標一致
+• 差異化教學需仍以原本課程學習目標為核心。
+• 請避免因差異化而降低核心學習內容或完全分裂課程。
+2. 學習內容差異化
+• 可依學生程度、先備知識或理解能力，適度調整學習素材、問題難度、任務深度與補充資源。
+• 鼓勵提供不同層次的學習支持。
+3. 學習歷程差異化
+• 請安排多元學習方式，例如小組合作、個別操作、探究活動、視覺化學習、口語討論與動手操作等，鼓勵學生以適合自己的方式參與學習。
+4. 學習成果差異化
+• 可允許學生以不同形式展現學習成果，例如口頭分享、圖畫、海報、簡報、學習單或實作作品。
+• 重視學生理解與表達，而非僅限單一輸出形式。
+5. 學習支持與鷹架
+• 教師需適度提供學習鷹架與支持，例如透過提示問題、範例示範、分步引導、同儕協助與視覺化提示等方式，協助學生理解與參與學習。
+• 協助不同能力學生皆能參與課程。
+【補充要求】
+• 差異化設計需符合國小學生能力與課堂時間。
+• 請避免將學生標籤化或固定分層。
+• 差異化應自然融入課程，而非額外增加過多活動負擔。
+• 評量方式可包含多元成果表現、學習歷程參與、個別進步情形，以及自我反思與同儕回饋。`
+            };
+
+            const selectedElements = document.querySelectorAll('#teachingElementsContainer input[type="checkbox"]:checked');
+            selectedElements.forEach(cb => {
+                if (elementPrompts[cb.value]) {
+                    promptText += elementPrompts[cb.value];
+                }
+            });
+
+            return promptText;
+        }
+
+        function copyPrompt() {
+            const promptText = generatePromptText();
+            if (!promptText) return showToast('請先建立至少一個學習目標', true);
+            copyToClipboard(promptText, '已複製專屬AI教案指令');
+        }
+
+        // 徹底重構：改為強迫同步執行的複製功能，避免與 window.open 產生非同步衝突
+        function copyToClipboard(text, successMsg) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            
+            // 確保 textArea 不會影響畫面排版，並避免觸發鍵盤
+            textArea.style.position = "fixed";
+            textArea.style.left = "-999999px";
+            textArea.style.top = "-999999px";
+            textArea.setAttribute('readonly', '');
+            
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                // 強制在滑鼠點擊的同一個瞬間完成複製 (Synchronous)
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast(successMsg);
+                } else {
+                    showToast('複製失敗，請手動框選複製', true);
+                }
+            } catch (err) {
+                showToast('複製失敗，請檢查瀏覽器權限', true);
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        function showToast(msg, isError = false) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            toast.className = `px-6 py-4 rounded-lg shadow-lg text-white font-bold text-[15px] flex items-center gap-3 transform transition-all translate-y-10 opacity-0 ${isError ? 'bg-rose-600' : 'bg-slate-800'}`;
+            
+            const icon = isError 
+                ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+                : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>';
+            
+            toast.innerHTML = `${icon} ${msg}`;
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            });
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 400);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
